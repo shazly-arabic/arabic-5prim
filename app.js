@@ -59,6 +59,81 @@ function sticker(ok){
   setTimeout(()=>{ w.style.transition='opacity .35s'; w.style.opacity='0'; setTimeout(()=>w.remove(), 420); }, 2200);
 }
 
+/* ---------- سماع الكلمة ---------- */
+function loadScript(src){
+  return new Promise((res, rej) => {
+    const el = document.createElement('script');
+    el.src = src; el.async = true;
+    el.onload = () => res(); el.onerror = () => rej(new Error('load'));
+    document.head.appendChild(el);
+  });
+}
+let WMAP = null, pWords = null, wAudio = null, lastWord = '';
+function needWords(){
+  if(WMAP) return Promise.resolve(WMAP);
+  if(pWords) return pWords;
+  pWords = loadScript('data-words.js').then(() => { WMAP = window.__WORD_AUDIO__ || {}; return WMAP; })
+    .catch(() => { pWords = null; return null; });
+  return pWords;
+}
+function normWord(w){
+  return String(w || '').replace(/[\u064B-\u0652\u0670\u06D6-\u06ED]/g, '').trim();
+}
+function wordAtPoint(x, y){
+  let node = null, off = 0;
+  if(document.caretPositionFromPoint){ const p = document.caretPositionFromPoint(x, y); if(p){ node = p.offsetNode; off = p.offset; } }
+  if(!node && document.caretRangeFromPoint){ const r = document.caretRangeFromPoint(x, y); if(r){ node = r.startContainer; off = r.startOffset; } }
+  if(!node || node.nodeType !== 3) return '';
+  const t = node.nodeValue || '';
+  const isW = ch => /[\u0621-\u064A\u0660-\u0669\u0671-\u06D3\u0640]/.test(ch);
+  let s = off, e = off;
+  while(s > 0 && isW(t.charAt(s - 1))) s--;
+  while(e < t.length && isW(t.charAt(e))) e++;
+  let w = t.slice(s, e);
+  if(!w && off > 0){
+    s = off - 1; e = off - 1;
+    while(s > 0 && isW(t.charAt(s - 1))) s--;
+    while(e < t.length && isW(t.charAt(e))) e++;
+    w = t.slice(s, e);
+  }
+  return /[\u0621-\u064A]/.test(w) ? w : '';
+}
+const WORD_HOST = '.q-text,.opt,.why,.why-a,.flash-face,.row-t,.row-s,.review-item,.essay-req,.write-line';
+function playWord(k){
+  if(!k || STORE.get('mute', false)) return;
+  needWords().then(map => {
+    if(!map) return;
+    const f = map[k];
+    if(!f) return;
+    if(!wAudio){ wAudio = new Audio(); wAudio.preload = 'auto'; }
+    const src = 'assets/words/' + f;
+    if(wAudio.getAttribute('data-src') !== src){
+      wAudio.setAttribute('data-src', src);
+      wAudio.src = src;
+    }
+    try { wAudio.currentTime = 0; } catch(e){}
+    wAudio.play().catch(() => {});
+  });
+}
+function toggleMute(){
+  const now = !STORE.get('mute', false);
+  STORE.set('mute', now);
+  if(wAudio) { try { wAudio.pause(); } catch(e){} }
+  route();
+}
+document.addEventListener('pointerdown', e => {
+  if(!e.target || !e.target.closest || !e.target.closest(WORD_HOST)) return;
+  const k = normWord(wordAtPoint(e.clientX, e.clientY));
+  if(k && k !== lastWord) needWords();
+}, {passive:true});
+document.addEventListener('click', e => {
+  if(!e.target || !e.target.closest || !e.target.closest(WORD_HOST)) return;
+  const k = normWord(wordAtPoint(e.clientX, e.clientY));
+  if(!k) return;
+  lastWord = k;
+  playWord(k);
+});
+
 /* ---------- أيقونات ---------- */
 const IC = {
   book:'<path d="M12 4 3 8l9 4 9-4z"/><path d="M7 11v4c0 1.7 2.2 3 5 3s5-1.3 5-3v-4"/>',
@@ -76,6 +151,8 @@ const IC = {
   lvl:'<path d="M4 20h16M6 20v-6M12 20V8M18 20v-9"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/>',
   moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>',
+  sound:'<path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18 6a8.5 8.5 0 0 1 0 12"/>',
+  mute:'<path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
   arrow:'<path d="M14 6l-6 6 6 6"/>',
   play:'<path d="M8 5v14l11-7z"/>',
   check:'<path d="M4 12l5 5L20 6"/>',
@@ -102,6 +179,7 @@ function topbar(active){
     + '</nav>'
     + '<div class="topbar-tools">'
     +   '<span class="pill pill-points" title="نقطك">'+svg('fire')+' <span data-points>'+ar(points)+'</span></span>'
+    +   '<button class="pill pill-icon" data-mute-toggle title="'+(STORE.get('mute',false)?'شغّل صوت الكلمات':'اقفل صوت الكلمات')+'" aria-label="صوت الكلمات">'+svg(STORE.get('mute',false)?'mute':'sound')+'</button>'
     +   '<button class="pill pill-icon" data-theme-toggle title="الوضع الليلي" aria-label="تبديل الوضع الليلي">'+svg(dark?'sun':'moon')+'</button>'
     + '</div></div></header>';
 }
@@ -119,6 +197,7 @@ function shell(active, inner, opts){
   opts = opts || {};
   app.innerHTML = '<div class="page">' + topbar(active) + (opts.bare ? inner : '<main class="wrap">'+inner+'</main>') + footer() + '</div>';
   document.querySelectorAll('[data-theme-toggle]').forEach(b => b.onclick = toggleTheme);
+  document.querySelectorAll('[data-mute-toggle]').forEach(b => b.onclick = toggleMute);
   paintPoints();
   if(tbScroll) window.removeEventListener('scroll', tbScroll);
   const bar = document.getElementById('topbar');
