@@ -222,7 +222,7 @@ const svg = (n, cls) => '<svg viewBox="0 0 24 24" '+(cls?'class="'+cls+'" ':'')+
 
 /* ---------- الهيكل ---------- */
 function topbar(active){
-  const nav = [['sheet','الملزمة','#/sheet'],['games','الألعاب','#/games'],['daily','سؤال اليوم','#/daily'],['me','مستواك','#/me']];
+  const nav = [['sheet','الملزمة','#/sheet'],['games','الألعاب','#/games'],['huruf','الحروف','#/huruf'],['daily','سؤال اليوم','#/daily'],['me','مستواك','#/me']];
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
   return '<header class="topbar" id="topbar"><div class="wrap topbar-in">'
     + '<a class="brand" href="#/" aria-label="shazly — الصفحة الرئيسية">'
@@ -679,7 +679,12 @@ function viewGames(){
     + (due ? '<div class="band band-msg" style="margin-bottom:16px"><div><p class="band-t">عندك '+ar(due)+' سؤال مستني</p>'
         + '<p class="band-s">أسئلة غلطت فيها قبل كده، مستنية ترجعلك في الألعاب. أي لعبة هتفتحها هتلاقي فيهم أسئلة من دول.</p></div>'
         + '<button class="btn btn-gold btn-sm" data-go="#/game/quick">يلا نراجع</button></div>' : '')
-    + '<div class="rows" style="max-width:760px;margin:0 auto">'+rows+'</div></section>';
+    + '<div class="rows" style="max-width:760px;margin:0 auto">'+rows
+    +   '<div class="row" data-go="#/huruf"><span class="row-ic">'+svg('book')+'</span>'
+    +   '<div><p class="row-s" style="margin:0 0 2px;font-weight:700;color:var(--accent)">الحروف والحركات</p>'
+    +   '<p class="row-t">حروف وكلمات</p><p class="row-s">كل حرف بالكسرة تسمعه، وكلمات بالفتحة والكسرة بس</p></div>'
+    +   '<span class="row-meta">'+svg('arrow')+'</span></div>'
+    + '</div></section>';
   shell('games', inner);
   bindGo();
 }
@@ -1443,10 +1448,90 @@ function viewMistakes(){
 /* ================================================================
    الراوتر
    ================================================================ */
+
+/* ================================================================
+   الحروف والحركات
+   ================================================================ */
+let HARF_AUDIO = null, pHarf = null, hAudio = null;
+function needHarf(){
+  if(HARF_AUDIO) return Promise.resolve(HARF_AUDIO);
+  if(pHarf) return pHarf;
+  pHarf = loadScript('data-harf.js').then(() => { HARF_AUDIO = window.__HARF_AUDIO__ || {}; return HARF_AUDIO; })
+    .catch(() => { pHarf = null; return null; });
+  return pHarf;
+}
+function playHarf(file){
+  if(!file || STORE.get('mute', false)) return;
+  if(!hAudio){ hAudio = new Audio(); hAudio.preload = 'auto'; }
+  const src = 'assets/harf/' + file;
+  if(hAudio.getAttribute('data-src') !== src){
+    hAudio.setAttribute('data-src', src);
+    hAudio.src = src;
+  }
+  try { hAudio.currentTime = 0; } catch(e){}
+  hAudio.play().catch(() => {});
+}
+function kasraHTML(w){
+  return Array.from(w).map(ch => {
+    if(ch === '\u064E') return '<i class="hr-f">\u064E</i>';
+    if(ch === '\u0650') return '<i class="hr-k">\u0650</i>';
+    return ch;
+  }).join('');
+}
+function hasKasra(w){ return w.indexOf('\u0650') > -1; }
+function viewHuruf(parts){
+  const tab = (parts && parts[0]) || 'all';
+  if(HARF_AUDIO) return paintHuruf(tab);
+  paintHuruf(tab);
+  needHarf().then(a => { if(a && Object.keys(a).length) paintHuruf(tab); });
+}
+function paintHuruf(tab){
+  const D = window.__HURUF__ || {letters:[], words:[]};
+  const A = HARF_AUDIO || {};
+  const letters = D.letters.map(([c,n]) => {
+    const k = c + '\u0650';
+    const file = (A.letters && (A.letters[c] || A.letters[k])) || '';
+    return '<button class="hr-cell'+(file ? ' has-a' : '')+'" data-harf="'+esc(file)+'" data-l="'+esc(k)+'">'
+      + '<span class="hr-ch">'+esc(k)+'</span><span class="hr-n">'+esc(n)+'</span></button>';
+  }).join('');
+  const all = D.words || [];
+  const filtered = tab === 'kasra' ? all.filter(w => hasKasra(w))
+                 : tab === 'fatha' ? all.filter(w => !hasKasra(w))
+                 : all;
+  const words = filtered.map((w,i) => {
+    const file = (A.words && A.words[w]) || '';
+    return '<button class="hr-word'+(file ? ' has-a' : '')+'" data-harf="'+esc(file)+'">'
+      + '<span class="hr-w">'+kasraHTML(w)+'</span>'
+      + (file ? '<span class="hr-play">'+svg('sound')+'</span>' : '') + '</button>';
+  }).join('');
+  const tabs = [['all','الكل'],['fatha','بالفتحة'],['kasra','بالكسرة']].map(([id,t]) =>
+    '<a class="hr-tab'+(tab===id?' is-on':'')+'" href="#/huruf/'+id+'">'+t+'</a>').join('');
+  const inner = '<section class="section">'
+    + pageHead('الحركات', 'الحروف والحركات',
+        'كل حرف وعليه كسرة — دوس عليه تسمعه. وبعدين كلمات بالفتحة والكسرة بس، من غير ضمة ولا سكون ولا شدة.',
+        [ar(D.letters.length)+' حرف', ar(all.length)+' كلمة'])
+    + '<div class="hr-block"><div class="section-title"><h2>حروف بالكسرة</h2><span>دوس على الحرف</span></div>'
+    +   '<div class="hr-grid">'+letters+'</div></div>'
+    + '<div class="hr-block"><div class="section-title"><h2>كلمات</h2><span>فتحة وكسرة بس</span></div>'
+    +   '<div class="hr-tabs">'+tabs+'</div>'
+    +   '<div class="hr-words">'+words+'</div></div>'
+    + '</section>';
+  shell('huruf', inner);
+  bindGo();
+  document.querySelectorAll('[data-harf]').forEach(b => {
+    b.onclick = () => {
+      if(!b.dataset.harf) return;
+      playHarf(b.dataset.harf);
+      b.classList.remove('is-say'); void b.offsetWidth; b.classList.add('is-say');
+    };
+  });
+}
+
 const ROUTES = {
   '': viewHome, 'home': viewHome,
   'sheet': viewSheet, 'games': viewGames, 'game': viewGame,
-  'daily': viewDaily, 'me': viewMe, 'mistakes': viewMistakes, 'levels': gameLevels
+  'daily': viewDaily, 'me': viewMe, 'mistakes': viewMistakes, 'levels': gameLevels,
+  'huruf': viewHuruf
 };
 document.addEventListener('click', ev => {
   const el = ev.target && ev.target.closest ? ev.target.closest('[data-go]') : null;

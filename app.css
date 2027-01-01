@@ -902,3 +902,33 @@ html[data-theme="dark"] .write-line{color:var(--gold-2)}
 @keyframes flamePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
 .box-cell:active,.tile:active,.btn:active,.opt:active{transform:scale(.975)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1!important;transform:none!important}}
+
+/* ===== الحروف والحركات ===== */
+.hr-block{margin-bottom:34px}
+.hr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:10px}
+.hr-cell{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 6px 9px;
+  border-radius:16px;border:1.5px solid rgba(110,31,46,.14);background:var(--surface);color:var(--ink);
+  cursor:pointer;transition:transform .14s var(--ease),border-color .16s,box-shadow .16s,background .2s}
+.hr-cell.has-a{border-color:rgba(201,162,74,.55);box-shadow:0 4px 0 rgba(58,36,20,.07)}
+.hr-ch{font-size:1.7rem;font-weight:800;color:var(--accent);line-height:1.4}
+.hr-n{font-size:.66rem;opacity:.62}
+.hr-cell:active{transform:scale(.96)}
+.hr-cell.is-say{animation:okPop .45s}
+.hr-tabs{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+.hr-tab{padding:7px 14px;border-radius:999px;font-size:.82rem;font-weight:700;text-decoration:none;
+  color:var(--burg);background:rgba(255,255,255,.55);border:1.5px solid rgba(110,31,46,.16)}
+.hr-tab.is-on{background:var(--burg);color:var(--gold-2);border-color:var(--burg)}
+.hr-words{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.hr-word{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 10px;border-radius:16px;
+  border:1.5px solid rgba(110,31,46,.14);background:var(--surface);color:var(--ink);cursor:pointer;
+  transition:transform .14s var(--ease),border-color .16s,box-shadow .16s}
+.hr-word.has-a{border-color:rgba(201,162,74,.55)}
+.hr-word:active{transform:scale(.97)}
+.hr-word.is-say{animation:okPop .45s}
+.hr-w{font-size:1.32rem;font-weight:800;color:var(--accent);line-height:1.9}
+.hr-f{color:var(--gold-3);font-style:normal}
+.hr-k{color:#2f8f8f;font-style:normal}
+.hr-play{display:inline-flex;opacity:.45}
+.hr-play svg{width:15px;height:15px}
+html[data-theme="dark"] .hr-tab{background:rgba(255,255,255,.07);color:var(--gold-2)}
+@media (prefers-reduced-motion:reduce){.hr-cell.is-say,.hr-word.is-say{animation:none}}
