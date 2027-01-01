@@ -4,15 +4,22 @@
 <meta charset="utf-8">
 <script>
 (function(){
-  var V = '12';
-  var KEY = 'site-ver';
   try{
+    var KEY = 'site-ver';
     var seen = localStorage.getItem(KEY);
-    localStorage.setItem(KEY, V);
-    if(seen && seen !== V){
-      var u = location.pathname + '?v=' + V + location.hash;
-      location.replace(u);
-    }
+    fetch('ver.txt?z=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.text(); })
+      .then(function(v){
+        v = (v || '').trim();
+        if(!v) return;
+        if(seen && seen !== v){
+          localStorage.setItem(KEY, v);
+          location.replace(location.pathname + '?v=' + encodeURIComponent(v) + location.hash);
+        } else {
+          localStorage.setItem(KEY, v);
+        }
+      })
+      .catch(function(){});
   }catch(e){}
 })();
 </script>
@@ -26,12 +33,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=12">
+<link rel="stylesheet" href="app.css?v=13">
 </head>
 <body>
 <div id="app"></div>
 <script src="data.js" defer></script>
 <script src="data-huruf.js" defer></script>
-<script src="app.js?v=12" defer></script>
+<script src="app.js?v=13" defer></script>
 </body>
 </html>
