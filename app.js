@@ -126,7 +126,7 @@ let WMAP = null, pWords = null, wAudio = null, lastWord = '';
 function needWords(){
   if(WMAP) return Promise.resolve(WMAP);
   if(pWords) return pWords;
-  pWords = loadScript('data-words.js').then(() => { WMAP = window.__WORD_AUDIO__ || {}; if(Object.keys(WMAP).length) document.documentElement.classList.add('wordaudio'); return WMAP; })
+  pWords = loadScript('data-words.js?v=11').then(() => { WMAP = window.__WORD_AUDIO__ || {}; if(Object.keys(WMAP).length) document.documentElement.classList.add('wordaudio'); return WMAP; })
     .catch(() => { pWords = null; return null; });
   return pWords;
 }
@@ -1456,7 +1456,7 @@ let HARF_AUDIO = null, pHarf = null, hAudio = null;
 function needHarf(){
   if(HARF_AUDIO) return Promise.resolve(HARF_AUDIO);
   if(pHarf) return pHarf;
-  pHarf = loadScript('data-harf.js').then(() => { HARF_AUDIO = window.__HARF_AUDIO__ || {}; return HARF_AUDIO; })
+  pHarf = loadScript('data-harf.js?v=11').then(() => { HARF_AUDIO = window.__HARF_AUDIO__ || {}; return HARF_AUDIO; })
     .catch(() => { pHarf = null; return null; });
   return pHarf;
 }
