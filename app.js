@@ -329,7 +329,7 @@ function paintQ(){
     + '<div class="sq-top"><a class="backlink" href="#/sheet">'+svg('arrow')+' كل الأقسام</a>'
     +   '<span class="chip">'+ar(SQ.qi+1)+' من '+ar(n)+'</span></div>'
     + '<div class="sq-head"><p class="eyebrow">'+esc(b.kick)+'</p><h1 class="sq-title">'+esc(b.name)+'</h1>'
-    +   (b.desc ? '<p class="muted" style="margin:6px 0 0;font-size:.92rem">'+esc(b.desc)+'</p>' : '')+'</div>'
+    +   (b.desc ? '<p style="margin:6px 0 0;font-size:.92rem;color:rgba(246,238,223,.88)">'+esc(b.desc)+'</p>' : '')+'</div>'
     + '<div class="progress sq-prog"><i style="width:'+pct+'%"></i></div>'
     + body
     + '<div class="sq-nav">'
