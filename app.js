@@ -126,7 +126,7 @@ let WMAP = null, pWords = null, wAudio = null, lastWord = '';
 function needWords(){
   if(WMAP) return Promise.resolve(WMAP);
   if(pWords) return pWords;
-  pWords = loadScript('data-words.js?v=13').then(() => { WMAP = window.__WORD_AUDIO__ || {}; if(Object.keys(WMAP).length) document.documentElement.classList.add('wordaudio'); return WMAP; })
+  pWords = loadScript('data-words.js?v=14').then(() => { WMAP = window.__WORD_AUDIO__ || {}; if(Object.keys(WMAP).length) document.documentElement.classList.add('wordaudio'); return WMAP; })
     .catch(() => { pWords = null; return null; });
   return pWords;
 }
@@ -1456,7 +1456,7 @@ let HARF_AUDIO = null, pHarf = null, hAudio = null;
 function needHarf(){
   if(HARF_AUDIO) return Promise.resolve(HARF_AUDIO);
   if(pHarf) return pHarf;
-  pHarf = loadScript('data-harf.js?v=13').then(() => { HARF_AUDIO = window.__HARF_AUDIO__ || {}; return HARF_AUDIO; })
+  pHarf = loadScript('data-harf.js?v=14').then(() => { HARF_AUDIO = window.__HARF_AUDIO__ || {}; return HARF_AUDIO; })
     .catch(() => { pHarf = null; return null; });
   return pHarf;
 }
@@ -1512,6 +1512,12 @@ function paintHuruf(tab){
     + pageHead('الحركات', 'الحروف والحركات',
         'كل حرف وعليه كسرة — دوس عليه تسمعه. وبعدين كلمات بالفتحة والكسرة بس، من غير ضمة ولا سكون ولا شدة.',
         [ar(D.letters.length)+' حرف', ar(all.length)+' كلمة'])
+    + '<div class="hr-games">'
+    +   '<a class="hr-game" href="#/harfgame/sound"><span class="hr-g-ic">'+svg('sound')+'</span>'
+    +     '<div><p class="hr-g-t">اسمع واختار الحرف</p><p class="hr-g-s">تسمع الحرف وتختار شكله</p></div></a>'
+    +   '<a class="hr-game" href="#/harfgame/mark"><span class="hr-g-ic">'+svg('pen')+'</span>'
+    +     '<div><p class="hr-g-t">حط الحركة</p><p class="hr-g-s">فتحة ولا كسرة على الحرف</p></div></a>'
+    + '</div>'
     + '<div class="hr-block"><div class="section-title"><h2>حروف بالكسرة</h2><span>دوس على الحرف</span></div>'
     +   '<div class="hr-grid">'+letters+'</div></div>'
     + '<div class="hr-block"><div class="section-title"><h2>كلمات</h2><span>فتحة وكسرة بس</span></div>'
@@ -1529,11 +1535,155 @@ function paintHuruf(tab){
   });
 }
 
+
+/* ================================================================
+   ألعاب الحروف والحركات
+   ================================================================ */
+let HG = null;
+function parseTashkeel(w){
+  const out = [];
+  for(const ch of w){
+    if(ch === '\u064E' || ch === '\u0650'){
+      if(out.length) out[out.length-1].m = ch;
+      else out.push({c:'', m:ch});
+    } else {
+      out.push({c:ch, m:''});
+    }
+  }
+  return out;
+}
+function buildHarfDeck(mode){
+  const D = window.__HURUF__ || {letters:[], words:[]};
+  const A = HARF_AUDIO || {};
+  const deck = [];
+  if(mode === 'sound'){
+    const pool = D.letters.filter(([c]) => A.letters && A.letters[c]);
+    const src = shuffle(pool.slice()).slice(0, 8);
+    for(const [c, n] of src){
+      const others = shuffle(pool.filter(([x]) => x !== c).slice()).slice(0, 3);
+      const opts = shuffle([c].concat(others.map(o => o[0])));
+      deck.push({ letter: c, name: n, file: A.letters[c], options: opts, correct: opts.indexOf(c) });
+    }
+  } else {
+    const withAudio = D.words.filter(w => A.words && A.words[w]);
+    const pool = withAudio.length >= 8 ? withAudio.slice() : D.words.slice();
+    const src = shuffle(pool).slice(0, 8);
+    for(const w of src){
+      const toks = parseTashkeel(w);
+      const marked = toks.map((t,i) => t.m ? i : -1).filter(i => i >= 0);
+      if(!marked.length) continue;
+      const idx = marked[Math.floor(Math.random()*marked.length)];
+      const answer = toks[idx].m;
+      const opts = answer === '\u064E' ? ['\u064E','\u0650'] : ['\u0650','\u064E'];
+      deck.push({ word: w, toks, idx, answer, options: opts, correct: 0, file: (A.words && A.words[w]) || '' });
+    }
+  }
+  return deck;
+}
+function viewHarfGame(parts){
+  const mode = (parts && parts[0]) === 'mark' ? 'mark' : 'sound';
+  const go = () => {
+    const deck = buildHarfDeck(mode);
+    if(!deck.length) return viewHuruf(['all']);
+    HG = { mode, deck, i:0, score:0, answered:false };
+    renderHarfQ();
+  };
+  if(HARF_AUDIO) return go();
+  needHarf().then(go);
+}
+function harfWordHTML(t, blank){
+  return t.map((tok, i) => {
+    if(blank === i) return '<span class="mk-slot">'+esc(tok.c)+'</span>';
+    if(tok.m === '\u064E') return esc(tok.c) + '<i class="hr-f">\u064E</i>';
+    if(tok.m === '\u0650') return esc(tok.c) + '<i class="hr-k">\u0650</i>';
+    return esc(tok.c);
+  }).join('');
+}
+function renderHarfQ(){
+  const G = HG, q = G.deck[G.i], n = G.deck.length;
+  let opts, stem;
+  if(G.mode === 'sound'){
+    stem = '<div class="hg-hear"><button class="btn btn-gold" id="hgPlay">'+svg('sound')+' اسمع تاني</button>'
+      + '<p class="hg-hint">دوس على الحرف اللي سمعته</p></div>';
+    opts = q.options.map((c, i) => '<button class="opt hg-letter" data-opt="'+i+'">'
+      + '<span class="hr-ch">'+esc(c + '\u0650')+'</span></button>').join('');
+  } else {
+    stem = '<p class="hg-word">'+harfWordHTML(q.toks, q.idx)+'</p>'
+      + '<p class="hg-hint">إيه الحركة اللي على الحرف المعلّم؟</p>';
+    opts = q.options.map((m, i) => '<button class="opt hg-mark" data-opt="'+i+'">'
+      + '<span class="hr-w">'+esc('ب' + m)+'</span>'
+      + '<span class="hg-mark-t">'+(m === '\u064E' ? 'فَتحة' : 'كَسرة')+'</span></button>').join('');
+  }
+  const inner = '<section class="section"><div style="max-width:680px;margin:0 auto">'
+    + '<div class="exam-top"><button class="pill pill-icon" id="hgQuit" title="خروج">'+svg('x')+'</button>'
+    +   '<div class="progress"><i style="width:'+Math.round(G.i/n*100)+'%"></i></div>'
+    +   '<span class="chip">'+ar(G.i+1)+' من '+ar(n)+'</span></div>'
+    + '<div class="card hg-card">'
+    +   '<p class="q-label">'+(G.mode === 'sound' ? 'اسمع واختار' : 'حط الحركة')+'</p>'
+    +   stem
+    +   '<div class="opts'+(G.mode === 'mark' ? ' hg-marks' : '')+'" id="hgOpts">'+opts+'</div>'
+    +   '<div id="hgWhy"></div>'
+    +   '<div id="hgNextWrap" style="margin-top:16px;display:none"><button class="btn btn-dark btn-block" id="hgNext">'
+    +     (G.i+1 < n ? 'اللي بعده' : 'شوف النتيجة')+'</button></div>'
+    + '</div></div></section>';
+  shell('huruf', inner);
+  document.getElementById('hgQuit').onclick = () => go('#/huruf');
+  if(G.mode === 'sound'){
+    const play = () => playHarf(q.file);
+    document.getElementById('hgPlay').onclick = play;
+    setTimeout(play, 250);
+  }
+  document.querySelectorAll('[data-opt]').forEach(b => b.onclick = () => answerHarf(+b.dataset.opt));
+}
+function answerHarf(idx){
+  const G = HG; if(G.answered) return;
+  G.answered = true;
+  const q = G.deck[G.i], ok = idx === q.correct;
+  document.querySelectorAll('[data-opt]').forEach(b => {
+    const i = +b.dataset.opt; b.disabled = true;
+    if(i === q.correct) b.classList.add('is-correct');
+    else if(i === idx) b.classList.add('is-wrong');
+    else b.classList.add('is-dim');
+  });
+  const why = document.getElementById('hgWhy');
+  if(G.mode === 'sound'){
+    why.innerHTML = '<div class="why"><b>'+(ok ? 'صح عليك' : 'لأ')+'.</b> الحرف هو <b>'+esc(q.letter + '\u0650')+'</b> ('+esc(q.name)+').</div>';
+  } else {
+    const full = q.toks.map(t => esc(t.c) + (t.m === '\u064E' ? '<i class="hr-f">\u064E</i>' : t.m === '\u0650' ? '<i class="hr-k">\u0650</i>' : '')).join('');
+    why.innerHTML = '<div class="why"><b>'+(ok ? 'صح عليك' : 'لأ')+'.</b> الصح <b>'+esc(q.answer === '\u064E' ? 'فَتحة' : 'كَسرة')+'</b> — '
+      + full + (q.file ? ' <button class="btn btn-ghost btn-sm" id="hgHearWord">'+svg('sound')+' اسمع</button>' : '') + '</div>';
+    const hw = document.getElementById('hgHearWord');
+    if(hw) hw.onclick = () => playHarf(q.file);
+  }
+  if(ok){ G.score++; addPoints(4); sticker(true); if(G.mode === 'mark' && q.file) playHarf(q.file); }
+  else sticker(false);
+  const wrap = document.getElementById('hgNextWrap');
+  wrap.style.display = 'block';
+  document.getElementById('hgNext').onclick = () => {
+    G.i++; G.answered = false;
+    if(G.i < G.deck.length) renderHarfQ(); else harfOver();
+  };
+}
+function harfOver(){
+  const G = HG, n = G.deck.length, ok = G.score === n;
+  const inner = '<section class="section"><div class="card" style="max-width:640px;margin:0 auto;text-align:center">'
+    + '<div style="width:66px;height:66px;margin:0 auto 12px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(180deg,var(--gold-2),var(--gold));color:var(--accent)">'+svg(ok ? 'fire' : 'check')+'</div>'
+    + '<h1 class="display" style="font-size:1.9rem;margin:0 0 6px;color:var(--accent)">'+ar(G.score)+' من '+ar(n)+'</h1>'
+    + '<p class="muted" style="margin:0 0 18px">'+(ok ? 'كله صح! ما شاء الله' : 'تمام — جرّب تاني وخد أكتر')+'</p>'
+    + '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'
+    +   '<button class="btn btn-gold" id="hgAgain">العب تاني</button>'
+    +   '<button class="btn btn-ghost" data-go="#/huruf">رجوع للحروف</button></div>'
+    + '</div></section>';
+  shell('huruf', inner);
+  bindGo();
+  document.getElementById('hgAgain').onclick = () => viewHarfGame([G.mode]);
+}
+
 const ROUTES = {
   '': viewHome, 'home': viewHome,
   'sheet': viewSheet, 'games': viewGames, 'game': viewGame,
   'daily': viewDaily, 'me': viewMe, 'mistakes': viewMistakes, 'levels': gameLevels,
-  'huruf': viewHuruf
+  'huruf': viewHuruf, 'harfgame': viewHarfGame
 };
 document.addEventListener('click', ev => {
   const el = ev.target && ev.target.closest ? ev.target.closest('[data-go]') : null;

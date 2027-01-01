@@ -935,3 +935,27 @@ html[data-theme="dark"] .hr-tab{background:rgba(255,255,255,.07);color:var(--gol
 .hr-word.is-soon{opacity:.62;cursor:default;flex-direction:column;gap:2px;padding:12px 10px}
 .hr-soon{font-size:.6rem;opacity:.75;color:var(--burg)}
 html[data-theme="dark"] .hr-soon{color:var(--gold-2)}
+
+/* ===== ألعاب الحروف ===== */
+.hr-games{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 26px}
+@media (max-width:520px){.hr-games{grid-template-columns:1fr}}
+.hr-game{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;text-decoration:none;color:var(--ink);
+  background:var(--surface);border:1.5px solid rgba(201,162,74,.55);box-shadow:0 4px 0 rgba(58,36,20,.07);
+  transition:transform .16s var(--ease),box-shadow .16s}
+.hr-game:active{transform:scale(.98)}
+.hr-g-ic{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:14px;
+  background:linear-gradient(180deg,var(--gold-2),var(--gold));color:var(--accent)}
+.hr-g-ic svg{width:20px;height:20px}
+.hr-g-t{margin:0;font-weight:800;color:var(--accent);font-size:.98rem}
+.hr-g-s{margin:2px 0 0;font-size:.76rem;opacity:.7}
+.hg-card{text-align:center}
+.hg-hear{display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 16px}
+.hg-hint{margin:0;font-size:.8rem;opacity:.72}
+.hg-letter{justify-content:center;padding:14px 10px}
+.hg-letter .hr-ch{font-size:1.9rem}
+.hg-marks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hg-mark{flex-direction:column;gap:4px;padding:16px 10px}
+.hg-mark-t{font-size:.78rem;font-weight:700;opacity:.85}
+.hg-word{font-size:2rem;font-weight:800;color:var(--accent);margin:6px 0 10px;line-height:2.2}
+.mk-slot{display:inline-block;color:var(--accent);border-bottom:3px solid var(--gold-3);border-radius:4px;
+  padding:0 2px;animation:flamePulse 1.6s ease-in-out infinite}
