@@ -863,5 +863,42 @@ html[data-theme="dark"] .write-line{color:var(--gold-2)}
 @media (max-width:560px){.tiles-2{grid-template-columns:1fr}}
 
 /* ===== سماع الكلمة ===== */
-.q-text::after{content:"دوس على أي كلمة تسمعها";display:block;font-size:.7rem;font-weight:500;opacity:.5;margin-top:7px;letter-spacing:0}
-.q-text,.opt,.why,.why-a,.flash-face,.row-t,.row-s{cursor:pointer}
+.wordaudio .q-text::after{content:"دوس على أي كلمة تسمعها";display:block;font-size:.7rem;font-weight:500;opacity:.5;margin-top:7px;letter-spacing:0}
+.wordaudio .q-text,.wordaudio .opt,.wordaudio .why,.wordaudio .why-a,.wordaudio .flash-face,.wordaudio .row-t,.wordaudio .row-s{cursor:pointer}
+
+/* ===== حركة ===== */
+@keyframes pageIn{from{opacity:0;transform:translateY(10px) scale(.996)}to{opacity:1;transform:none}}
+.page{animation:pageIn .3s cubic-bezier(.2,.8,.3,1) both}
+@keyframes optIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+.opts .opt{animation:optIn .34s cubic-bezier(.2,.8,.3,1) both}
+.opts .opt:nth-child(2){animation-delay:.05s}
+.opts .opt:nth-child(3){animation-delay:.1s}
+.opts .opt:nth-child(4){animation-delay:.15s}
+.tiles .tile{animation:optIn .34s cubic-bezier(.2,.8,.3,1) both}
+.tiles .tile:nth-child(2){animation-delay:.04s}
+.tiles .tile:nth-child(3){animation-delay:.08s}
+.tiles .tile:nth-child(4){animation-delay:.12s}
+.tiles .tile:nth-child(5){animation-delay:.16s}
+.tiles .tile:nth-child(6){animation-delay:.2s}
+@keyframes okPop{0%{transform:scale(1)}30%{transform:scale(1.045)}62%{transform:scale(.992)}100%{transform:scale(1)}}
+@keyframes noShake{0%,100%{transform:translateX(0)}18%{transform:translateX(-8px)}36%{transform:translateX(7px)}54%{transform:translateX(-5px)}72%{transform:translateX(4px)}88%{transform:translateX(-2px)}}
+.opt.is-correct{animation:okPop .5s cubic-bezier(.2,1.4,.4,1)}
+.opt.is-wrong{animation:noShake .45s ease-in-out}
+.opt.is-dim{opacity:.42;transition:opacity .3s}
+@keyframes whyIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.why{animation:whyIn .32s cubic-bezier(.2,.8,.3,1) both}
+@keyframes ptsPop{0%{transform:scale(1)}35%{transform:scale(1.24)}100%{transform:scale(1)}}
+.pill-points.bump{animation:ptsPop .5s cubic-bezier(.2,1.6,.4,1)}
+.ripple{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.18;transform:scale(0);animation:rippleOut .55s ease-out forwards}
+@keyframes rippleOut{to{transform:scale(2.8);opacity:0}}
+.btn,.tile,.opt,.mcard,.pill-icon,.pill{position:relative;overflow:hidden}
+.burst{position:fixed;width:7px;height:7px;border-radius:50%;pointer-events:none;z-index:9999;will-change:transform,opacity}
+@keyframes burstFly{to{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+.drag.sel{transform:scale(1.07) rotate(-2deg);box-shadow:0 12px 24px -14px rgba(38,6,14,.75)}
+.drop.over{transform:scale(1.03)}
+.drop.ok{animation:okPop .42s}
+.progress i{transition:width .6s cubic-bezier(.2,.8,.3,1)}
+.timer.is-low{animation:flamePulse .9s ease-in-out infinite}
+@keyframes flamePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.box-cell:active,.tile:active,.btn:active,.opt:active{transform:scale(.975)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1!important;transform:none!important}}

@@ -39,7 +39,61 @@ ALL.forEach(q => {
 /* ---------- النقط ---------- */
 let points = STORE.get('points', 0);
 function addPoints(n){ points = Math.max(0, points + n); STORE.set('points', points); paintPoints(); }
-function paintPoints(){ document.querySelectorAll('[data-points]').forEach(el => el.textContent = ar(points)); }
+let lastPoints = points;
+function paintPoints(){
+  document.querySelectorAll('[data-points]').forEach(el => el.textContent = ar(points));
+  if(points !== lastPoints){
+    const pill = document.querySelector('.pill-points');
+    if(pill && !REDUCE){ pill.classList.remove('bump'); void pill.offsetWidth; pill.classList.add('bump'); }
+    lastPoints = points;
+  }
+}
+/* ---------- حركة اللمس ---------- */
+const REDUCE = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+function rippleAt(el, x, y){
+  const r = el.getBoundingClientRect();
+  const d = Math.max(r.width, r.height) * .55;
+  const s = document.createElement('span');
+  s.className = 'ripple';
+  s.style.cssText = 'width:'+d+'px;height:'+d+'px;left:'+(x-r.left-d/2)+'px;top:'+(y-r.top-d/2)+'px';
+  el.appendChild(s);
+  setTimeout(() => s.remove(), 600);
+}
+function burstAt(el, ok){
+  const r = el.getBoundingClientRect();
+  const cx = r.left + r.width/2, cy = r.top + r.height/2;
+  const color = ok ? 'var(--ok)' : 'var(--bad)';
+  for(let i=0;i<10;i++){
+    const p = document.createElement('span');
+    p.className = 'burst';
+    const a = (Math.PI*2*i)/10 + Math.random()*.5, dist = 34 + Math.random()*26;
+    p.style.cssText = 'left:'+cx+'px;top:'+cy+'px;background:'+color
+      +';--dx:'+(Math.cos(a)*dist).toFixed(1)+'px;--dy:'+(Math.sin(a)*dist).toFixed(1)+'px'
+      +';animation:burstFly '+(520+Math.random()*220).toFixed(0)+'ms cubic-bezier(.2,.7,.3,1) forwards';
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 820);
+  }
+}
+document.addEventListener('pointerdown', e => {
+  if(REDUCE || !e.target || !e.target.closest) return;
+  const t = e.target.closest('.btn,.tile,.opt,.mcard,.pill-icon,.pill');
+  if(t) rippleAt(t, e.clientX, e.clientY);
+}, {passive:true});
+const fxSeen = new WeakSet();
+if(window.MutationObserver && !REDUCE){
+  const mo = new MutationObserver(list => {
+    for(const m of list){
+      const el = m.target;
+      if(!el || el.nodeType !== 1 || !el.matches) continue;
+      if(fxSeen.has(el)) continue;
+      if(el.matches('.opt.is-correct, .opt.is-wrong, .drop.ok, .mitem.ok')){
+        fxSeen.add(el);
+        burstAt(el, el.matches('.is-correct, .ok'));
+      }
+    }
+  });
+  mo.observe(document.documentElement, {subtree:true, attributes:true, attributeFilter:['class']});
+}
 
 /* ---------- ملصقات ---------- */
 const STK_R = ['stk-sah1-6c7928ef.webp','stk-sah2-79700a6e.webp','stk-sah3-b2fb278e.webp',
@@ -72,7 +126,7 @@ let WMAP = null, pWords = null, wAudio = null, lastWord = '';
 function needWords(){
   if(WMAP) return Promise.resolve(WMAP);
   if(pWords) return pWords;
-  pWords = loadScript('data-words.js').then(() => { WMAP = window.__WORD_AUDIO__ || {}; return WMAP; })
+  pWords = loadScript('data-words.js').then(() => { WMAP = window.__WORD_AUDIO__ || {}; if(Object.keys(WMAP).length) document.documentElement.classList.add('wordaudio'); return WMAP; })
     .catch(() => { pWords = null; return null; });
   return pWords;
 }
