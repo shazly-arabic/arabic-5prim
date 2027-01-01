@@ -160,7 +160,7 @@ function bindGo(){
   });
 }
 
-/* ---------- المراجعة المتباعدة (الحفظ من غير ما يحس) ---------- */
+/* ---------- جدولة ظهور الأسئلة ---------- */
 const IVL = [10*60*1000, 24*3600e3, 3*864e5, 7*864e5, 16*864e5, 35*864e5];
 function srsAll(){ return STORE.get('srs', {}); }
 function srsMark(q, ok){
@@ -234,11 +234,11 @@ function viewHome(){
   +   '<div class="hero-copy">'
   +     '<p class="eyebrow">'+esc(META.name)+' · '+esc(META.grade)+' · '+esc(META.term)+'</p>'
   +     '<h1 class="display">مراجعة العربي<em>خامس ابتدائي</em></h1>'
-  +     '<p class="hero-lead">'+ar(45)+' سؤال من شيت الإجابات، كلهم جوّه ألعاب. السؤال اللي تغلط فيه بيرجعلك تاني بعد شوية — في شكل لعبة تانية — لحد ما تثبت في دماغك من غير ما تحس.</p>'
+  +     '<p class="hero-lead">'+ar(45)+' سؤال من شيت الإجابات، كلهم جوّه ألعاب. والسؤال اللي تغلط فيه بيرجعلك تاني بعد شوية، في شكل لعبة تانية.</p>'
   +     '<div class="hero-stats">'
   +       '<div class="stat"><b>'+ar(SHEET.blocks.length)+'</b><i>أقسام الملزمة</i></div>'
   +       '<div class="stat"><b>'+ar(45)+'</b><i>سؤال بإجابته</i></div>'
-  +       '<div class="stat"><b>'+ar(9)+'</b><i>ألعاب</i></div>'
+  +       '<div class="stat"><b>'+ar(GAMES.length)+'</b><i>ألعاب</i></div>'
   +     '</div>'
   +     '<div class="hero-cta">'
   +       '<button class="btn btn-gold" data-go="#/games">'+svg('play')+' يلا نلعب</button>'
@@ -546,10 +546,10 @@ function viewGames(){
   const due = dueCount();
   const inner = '<section class="section">'
     + pageHead('ألعاب على المنهج', 'العب وذاكر',
-        'كل لعبة مبنية على أسئلة الملزمة. السؤال اللي تغلط فيه بيرجعلك لوحده بعد شوية في لعبة تانية — ده اللي بيخلي الحفظ يثبت.',
-        [ar(GAMES.length)+' ألعاب', ar(45)+' سؤال', due ? ar(due)+' سؤال مستني المراجعة' : 'ابدأ أي لعبة'])
+        'كل لعبة مبنية على أسئلة الملزمة. والسؤال اللي تغلط فيه بيرجعلك لوحده بعد شوية في لعبة تانية.',
+        [ar(GAMES.length)+' ألعاب', ar(45)+' سؤال', due ? ar(due)+' سؤال مستني' : 'ابدأ أي لعبة'])
     + (due ? '<div class="band band-msg" style="margin-bottom:16px"><div><p class="band-t">عندك '+ar(due)+' سؤال مستني</p>'
-        + '<p class="band-s">دول أسئلة غلطت فيها قبل كده ووصل وقت مراجعتها. أي لعبة هتخلطهم مع الأسئلة الجديدة.</p></div>'
+        + '<p class="band-s">أسئلة غلطت فيها قبل كده، مستنية ترجعلك في الألعاب. أي لعبة هتفتحها هتلاقي فيهم أسئلة من دول.</p></div>'
         + '<button class="btn btn-gold btn-sm" data-go="#/game/quick">يلا نراجع</button></div>' : '')
     + '<div class="rows" style="max-width:760px;margin:0 auto">'+rows+'</div></section>';
   shell('games', inner);
@@ -1284,7 +1284,7 @@ function viewMe(){
         [ar(points)+' نقطة', ar(lvl)+' / '+ar(LEVELS.length)+' مستويات'])
     + '<div class="tiles tiles-2" style="margin-bottom:18px">'
     +   '<div class="tile"><span class="tile-ic">'+svg('chart')+'</span><div><p class="tile-t">'+ar(seen)+' سؤال اشتغلت عليه</p><p class="tile-s">'+ar(right)+' إجابة صح · '+ar(wrong)+' غلطة</p></div></div>'
-    +   '<div class="tile" data-go="#/game/quick"><span class="tile-ic">'+svg('clock')+'</span><div><p class="tile-t">'+ar(due)+' مستني المراجعة</p><p class="tile-s">ادخل أي لعبة وهتلاقيهم</p></div></div>'
+    +   '<div class="tile" data-go="#/game/quick"><span class="tile-ic">'+svg('clock')+'</span><div><p class="tile-t">'+ar(due)+' سؤال مستني</p><p class="tile-s">ادخل أي لعبة وهتلاقيهم</p></div></div>'
     + '</div>'
     + '<div class="card"><p class="row-t" style="margin:0 0 12px">قوة كل قسم</p>'+master+'</div>'
     + '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">'
@@ -1302,13 +1302,13 @@ function viewMistakes(){
       + '<p class="row-t">'+esc(q.text)+'</p><p class="row-s" style="color:var(--ok)">الصح: '+esc(q.answer||q.options[q.correct])+'</p></div></div>').join('')
     : '<div class="card" style="text-align:center"><p class="row-t" style="margin:0">مفيش أخطاء مسجّلة</p><p class="muted" style="margin:6px 0 0">العب أي لعبة، وأي غلطة هتظهر هنا.</p></div>';
   const inner = '<section class="section"><div style="max-width:760px;margin:0 auto">'
-    + pageHead('دفتر الأخطاء', 'الأسئلة اللي غلطت فيها', 'دي الأسئلة اللي محتاجة شغل. كلها بترجع في الألعاب لوحدها، وهنا تشوفها كلها مرة واحدة.')
+    + pageHead('دفتر الأخطاء', 'الأسئلة اللي غلطت فيها', 'دي الأسئلة اللي محتاجة شغل. هتلاقيها بتظهرلك في الألعاب، وهنا تقدر تشوفها كلها مرة واحدة.')
     + (list.length ? '<div style="text-align:center;margin-bottom:14px"><button class="btn btn-gold" id="revAll">راجعهم كلهم ('+ar(list.length)+')</button></div>' : '')
     + '<div class="rows">'+rows+'</div></div></section>';
   shell('me', inner);
   const b = document.getElementById('revAll');
   if(b) b.onclick = () => runQuiz({ key:'mistakes', kind:'مراجعة الأخطاء', icon:'x', tab:'me', title:'مراجعة الأخطاء',
-    sub:'الأسئلة اللي غلطت فيها قبل كده. لو جبتها صح هتبعد عنك شوية.', qs: shuffle(list).slice(0,10), perQuestion:0, points:10, back:'#/mistakes' });
+    sub:'الأسئلة اللي غلطت فيها قبل كده. لو جبتها صح هتخرج من القائمة.', qs: shuffle(list).slice(0,10), perQuestion:0, points:10, back:'#/mistakes' });
   bindGo();
 }
 
