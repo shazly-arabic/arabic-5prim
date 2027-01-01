@@ -932,3 +932,6 @@ html[data-theme="dark"] .write-line{color:var(--gold-2)}
 .hr-play svg{width:15px;height:15px}
 html[data-theme="dark"] .hr-tab{background:rgba(255,255,255,.07);color:var(--gold-2)}
 @media (prefers-reduced-motion:reduce){.hr-cell.is-say,.hr-word.is-say{animation:none}}
+.hr-word.is-soon{opacity:.62;cursor:default;flex-direction:column;gap:2px;padding:12px 10px}
+.hr-soon{font-size:.6rem;opacity:.75;color:var(--burg)}
+html[data-theme="dark"] .hr-soon{color:var(--gold-2)}

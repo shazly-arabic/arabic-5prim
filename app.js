@@ -1500,9 +1500,11 @@ function paintHuruf(tab){
                  : all;
   const words = filtered.map((w,i) => {
     const file = (A.words && A.words[w]) || '';
-    return '<button class="hr-word'+(file ? ' has-a' : '')+'" data-harf="'+esc(file)+'">'
+    if(!file) return '<div class="hr-word is-soon"><span class="hr-w">'+kasraHTML(w)+'</span>'
+      + '<span class="hr-soon">الصوت قريب</span></div>';
+    return '<button class="hr-word has-a" data-harf="'+esc(file)+'">'
       + '<span class="hr-w">'+kasraHTML(w)+'</span>'
-      + (file ? '<span class="hr-play">'+svg('sound')+'</span>' : '') + '</button>';
+      + '<span class="hr-play">'+svg('sound')+'</span></button>';
   }).join('');
   const tabs = [['all','الكل'],['fatha','بالفتحة'],['kasra','بالكسرة']].map(([id,t]) =>
     '<a class="hr-tab'+(tab===id?' is-on':'')+'" href="#/huruf/'+id+'">'+t+'</a>').join('');
